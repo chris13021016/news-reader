@@ -752,31 +752,12 @@ body.dark .search-highlight {
     opacity: 0.82;
 }
 
-/* Card Image */
-.card-image {
-    width: 100%;
-    height: 190px;
-    object-fit: cover;
-    display: block;
-    background: var(--bg-tertiary);
-    transition: transform 0.4s ease, opacity 0.4s ease, filter 0.5s ease;
-    opacity: 0;
-    /* subtle damping so images don't steal focus */
-    filter: brightness(0.92) saturate(0.85);
-}
-.card-image.loaded {
-    opacity: 1;
-}
-.article-card:hover .card-image {
+/* Card Image — hover zoom on loaded image */
+.article-card:hover .card-image.loaded {
     transform: scale(1.03);
-    filter: brightness(1.0) saturate(1.0);
+    filter: brightness(1.0) saturate(1.0) !important;
 }
 
-.card-image-wrap {
-    overflow: hidden;
-    flex-shrink: 0;
-    position: relative;
-}
 /* subtle bottom vignette — tones down loud images */
 .card-image-wrap::after {
     content: '';
@@ -2182,4 +2163,55 @@ body.dark .card-image-wrap::after {
 /* Dark mode flashcard adapt */
 body.dark .flashcard-card {
     background: var(--bg-card);
+}
+
+/* ============================================================
+   PERFORMANCE: Blur-Up Image Lazy Loading
+   ============================================================ */
+.card-image-wrap {
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    background: var(--bg-tertiary);
+}
+
+/* Blur-up placeholder — colored screen using source brand color */
+.blur-placeholder {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transition: opacity 0.6s ease;
+}
+.blur-placeholder.fade-out {
+    opacity: 0;
+}
+
+.card-image {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    display: block;
+    background: var(--bg-tertiary);
+    transition: opacity 0.5s ease, transform 0.4s ease, filter 0.5s ease;
+    opacity: 0;
+}
+.card-image.loaded {
+    opacity: 1;
+}
+
+/* Lazy image enters viewport → micro blur pulse */
+.card-image.blur-up-pulse {
+    filter: blur(8px) brightness(0.92) saturate(0.85);
+}
+.card-image.loaded {
+    filter: blur(0) brightness(1) saturate(1);
+}
+
+/* Hero slide blur placeholder */
+.hero-ph.blur-placeholder {
+    z-index: 0;
+    position: absolute;
+    inset: 0;
 }

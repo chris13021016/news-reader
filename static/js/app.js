@@ -219,6 +219,65 @@ function debounce(fn, delay) {
 }
 
 // ============================================================
+// Blur-up Image Lazy Loading (Intersection Observer)
+// ============================================================
+const ImageLoader = {
+    observer: null,
+
+    init() {
+        if ("IntersectionObserver" in window) {
+            this.observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        this.loadImage(entry.target);
+                        this.observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                rootMargin: "300px 0px",  // start loading 300px before visible
+                threshold: 0.01
+            });
+        }
+    },
+
+    observe(img) {
+        if (this.observer) {
+            this.observer.observe(img);
+        } else {
+            // Fallback for browsers without IntersectionObserver
+            this.loadImage(img);
+        }
+    },
+
+    loadImage(img) {
+        const src = img.dataset.src;
+        if (!src) return;
+        img.src = src;
+        // Remove placeholder when image loads
+        img.addEventListener("load", () => {
+            img.classList.add("loaded");
+            const placeholder = img.parentElement?.querySelector(".blur-placeholder");
+            if (placeholder) placeholder.classList.add("fade-out");
+        }, { once: true });
+        img.addEventListener("error", () => {
+            // Show source icon placeholder on error
+            const wrap = img.parentElement;
+            if (wrap) showPlaceholder(img);
+        }, { once: true });
+    },
+
+    /** Generate a tiny blurred SVG placeholder using source brand color */
+    placeholderSVG(color) {
+        // Tiny 40x30 SVG with source color, used as blur-up
+        const hex = color.replace("#", "");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30">
+            <rect width="40" height="30" fill="#${hex}" opacity="0.3"/>
+        </svg>`;
+        return "data:image/svg+xml," + encodeURIComponent(svg);
+    }
+};
+
+// ============================================================
 // Search Functions
 // ============================================================
 const SearchEngine = {
@@ -303,7 +362,10 @@ const SearchEngine = {
                          style="--i:${index}">
 
             ${hasImage
-                ? `<div class="card-image-wrap" data-color="${color}" data-icon="${icon}"><img class="card-image" src="${a.image}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('loaded')" onerror="showPlaceholder(this)"></div>`
+                ? `<div class="card-image-wrap" data-color="${color}" data-icon="${icon}">
+                    <div class="blur-placeholder" style="background:linear-gradient(135deg,${color}22,${color}0d)"></div>
+                    <img class="card-image blur-up-pulse" data-src="${a.image}" alt="" referrerpolicy="no-referrer">
+                   </div>`
                 : `<div class="card-image-placeholder" style="--src-color:${color}">${icon}</div>`
             }
 
@@ -324,6 +386,11 @@ const SearchEngine = {
         </article>`;
             }).join("")}
         `;
+
+        // Observe lazy images in search results
+        els.articlesGrid.querySelectorAll(".card-image[data-src]").forEach(img => {
+            ImageLoader.observe(img);
+        });
 
         // Attach click handler for clear search button
         const clearBtn = document.getElementById("btn-clear-search");
@@ -554,7 +621,9 @@ function renderHero() {
         return `
         <div class="hero-slide" data-index="${i}" data-id="${a.id}" data-source="${a.source_key}">
             ${hasImg
-                ? `<img class="hero-slide-image" src="${a.image}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+                ? (i < 2
+                    ? `<img class="hero-slide-image" src="${a.image}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+                    : `<div class="blur-placeholder hero-ph" style="background:${color}22"></div><img class="hero-slide-image blur-up-pulse" data-src="${a.image}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`)
                 : ''
             }
             <div class="hero-slide-noimage" style="display:${hasImg ? 'none' : 'flex'}">${src.icon || '📰'}</div>
@@ -584,6 +653,11 @@ function renderHero() {
                 || State.heroArticles.find(a => a.id === id);
             if (article) openReader(article);
         });
+    });
+
+    // Observe lazy hero images (index >= 2)
+    track.querySelectorAll(".hero-slide-image[data-src]").forEach(img => {
+        ImageLoader.observe(img);
     });
 
     dots.querySelectorAll(".hero-dot").forEach(dot => {
@@ -893,7 +967,10 @@ function renderArticles(loadMore = false) {
                  style="--i:${index % 20}">
 
             ${hasImage
-                ? `<div class="card-image-wrap" data-color="${color}" data-icon="${icon}"><img class="card-image" src="${a.image}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('loaded')" onerror="showPlaceholder(this)"></div>`
+                ? `<div class="card-image-wrap" data-color="${color}" data-icon="${icon}">
+                    <div class="blur-placeholder" style="background:linear-gradient(135deg,${color}22,${color}0d)"></div>
+                    <img class="card-image blur-up-pulse" data-src="${a.image}" alt="" referrerpolicy="no-referrer">
+                   </div>`
                 : `<div class="card-image-placeholder" style="--src-color:${color}">${icon}</div>`
             }
 
@@ -915,6 +992,11 @@ function renderArticles(loadMore = false) {
     }).join("");
 
     els.articlesGrid.innerHTML = cardsHTML;
+
+    // Observe lazy images
+    els.articlesGrid.querySelectorAll(".card-image[data-src]").forEach(img => {
+        ImageLoader.observe(img);
+    });
 
     // Show/hide Load More button
     if (els.loadMoreBtn) {
@@ -1195,7 +1277,7 @@ function openReader(article) {
     const text = article.content || article.summary || "No content available. Click \"Open Original\" to read the full article.";
     // Also show image in reader if available
     const imgHTML = article.image
-        ? `<img class="reader-image" src="${article.image}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;max-height:400px;object-fit:cover;border-radius:12px;margin-bottom:20px">`
+        ? `<img class="reader-image" src="${article.image}" alt="" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;max-height:400px;object-fit:cover;border-radius:12px;margin-bottom:20px">`
         : "";
     els.readerContent.innerHTML = imgHTML + tokenizeText(text);
 
@@ -1702,6 +1784,7 @@ async function init() {
     bindEvents();
     SpeechEngine.init();
     SearchEngine.init();
+    ImageLoader.init();
     updateWordBookBadge();
 
     // Load sources first, then articles

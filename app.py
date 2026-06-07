@@ -19,7 +19,7 @@ from threading import Lock, Thread
 from urllib.parse import urljoin
 
 import feedparser
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, make_response
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 
@@ -950,12 +950,36 @@ def start_auto_refresh():
 
 
 # ============================================================
+# Cache helper — ETag + Cache-Control for bandwidth savings
+# ============================================================
+def _cached_json(data, max_age: int = 600):
+    """Return a Flask response with ETag and Cache-Control headers.
+    Supports If-None-Match → 304 Not Modified."""
+    payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
+    etag = hashlib.md5(payload.encode()).hexdigest()
+
+    # Check conditional request
+    if_none_match = request.headers.get("If-None-Match", "")
+    if if_none_match and if_none_match.strip('"') == etag:
+        resp = make_response("", 304)
+        resp.headers["ETag"] = f'"{etag}"'
+        resp.headers["Cache-Control"] = f"public, max-age={max_age}"
+        return resp
+
+    resp = make_response(payload, 200)
+    resp.headers["Content-Type"] = "application/json; charset=utf-8"
+    resp.headers["ETag"] = f'"{etag}"'
+    resp.headers["Cache-Control"] = f"public, max-age={max_age}"
+    return resp
+
+
+# ============================================================
 # API 路由
 # ============================================================
 
 @app.route("/api/sources")
 def api_sources():
-    return jsonify({
+    return _cached_json({
         k: {
             "name": v["name"],
             "color": v["color"],
@@ -964,7 +988,7 @@ def api_sources():
             "accessible": v.get("accessible"),
         }
         for k, v in SOURCES.items()
-    })
+    }, max_age=3600)
 
 
 @app.route("/api/articles")
@@ -996,7 +1020,7 @@ def api_articles():
         "source_count": len(SOURCES),
         "accessible_count": sum(1 for v in SOURCES.values() if v.get("accessible")),
     }
-    return jsonify(response)
+    return _cached_json(response, max_age=600)
 
 
 @app.route("/api/dictionary/<word>")
@@ -1006,7 +1030,7 @@ def api_dictionary(word: str):
         req = urllib.request.Request(url, headers={"User-Agent": "NewsReader/3.0"})
         with urllib.request.urlopen(req, timeout=6) as resp:
             data = json.loads(resp.read().decode())
-        return jsonify(data)
+        return _cached_json(data, max_age=86400)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return jsonify({"error": "Word not found", "word": word}), 404
@@ -1035,7 +1059,7 @@ def api_featured():
         key=lambda x: x.get("published_iso", ""),
         reverse=True
     )
-    return jsonify(featured)
+    return _cached_json(featured, max_age=600)
 
 
 @app.route("/api/search")
@@ -1068,11 +1092,11 @@ def api_search():
     results.sort(key=lambda a: a.get("published_iso") or "", reverse=True)
     results.sort(key=sort_key)
 
-    return jsonify({
+    return _cached_json({
         "results": results,
         "query": q,
         "total": len(results)
-    })
+    }, max_age=60)
 
 
 @app.route("/")
