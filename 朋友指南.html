@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NewsReader 使用指南 — 外媒新闻阅读器</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --border: #e2e8f0;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #3b82f6;
+      --accent-light: #1e3a5f;
+      --border: #334155;
+      --green: #22c55e;
+      --green-bg: #14532d;
+      --orange: #f97316;
+      --orange-bg: #431407;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 {
+    font-size: 2rem;
+    text-align: center;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    margin-bottom: 40px;
+    font-size: 1.05rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card p, .card li {
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .card ul, .card ol {
+    padding-left: 20px;
+    margin-bottom: 12px;
+  }
+  .card li { margin-bottom: 6px; }
+  .step {
+    background: var(--accent-light);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .step-num {
+    background: var(--accent);
+    color: white;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step p { margin: 0; color: var(--text); }
+  .step code {
+    background: rgba(0,0,0,0.08);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .step code { background: rgba(255,255,255,0.1); }
+  }
+  .tip {
+    background: var(--green-bg);
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 16px 0;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+  .warn {
+    background: var(--orange-bg);
+    border: 1px solid var(--orange);
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 16px 0;
+    font-size: 0.92rem;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .feature {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .feature-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .feature strong { display: block; margin-bottom: 4px; }
+  .feature span { font-size: 0.85rem; color: var(--text-secondary); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+  }
+  th { background: var(--bg); font-weight: 600; }
+  td { font-size: 0.92rem; color: var(--text-secondary); }
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>📰 NewsReader 使用指南</h1>
+<p class="subtitle">外媒新闻阅读器 · 边看新闻边学英语</p>
+
+<!-- 简介 -->
+<div class="card">
+  <h2>🎯 这是什么？</h2>
+  <p>NewsReader 是一个<strong>自动抓取 27 家外媒新闻</strong>的本地阅读器。你可以在浏览器里阅读当日最新英文新闻，<strong>点击任意单词就能查词典</strong>，还能把生词保存成自己的专属单词本。</p>
+  
+  <div class="feature-grid">
+    <div class="feature">
+      <div class="feature-icon">📡</div>
+      <strong>27 家新闻源</strong>
+      <span>时事·科技·科学·体育·调查 — 五大分类覆盖</span>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔍</div>
+      <strong>点击查词</strong>
+      <span>点文章里任何一个单词，立刻弹出释义、音标、例句</span>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📚</div>
+      <strong>生词本</strong>
+      <span>查过的词一键保存，随时复习，支持导出</span>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔄</div>
+      <strong>自动更新</strong>
+      <span>后台每 30 分钟自动刷新最新新闻</span>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🌙</div>
+      <strong>暗色模式</strong>
+      <span>晚上阅读不刺眼，一键切换</span>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🆓</div>
+      <strong>完全免费</strong>
+      <span>无广告，数据都在你电脑上</span>
+    </div>
+  </div>
+</div>
+
+<!-- 安装步骤 -->
+<div class="card">
+  <h2>📥 安装步骤（只需做一次）</h2>
+  
+  <div class="step">
+    <div class="step-num">1</div>
+    <div>
+      <p><strong>解压收到的 zip 文件</strong></p>
+      <p>右键点击 zip → 「解压到当前文件夹」或「全部提取」</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div>
+      <p><strong>安装 Python</strong>（如果电脑还没有的话）</p>
+      <p>打开 <code>https://www.python.org/downloads/</code></p>
+      <p>下载 Python <strong>3.10 或更新版本</strong></p>
+      <p>⚠️ 安装时<strong>一定要勾选</strong> ✅ "Add Python to PATH"</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div>
+      <p><strong>双击运行</strong> <code>friend_start.bat</code></p>
+      <p>首次运行会自动安装依赖（约 1 分钟），之后秒开</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div>
+      <p><strong>浏览器自动打开</strong> → 开始阅读！</p>
+      <p>如果没自动打开，手动访问 <code>http://localhost:5000</code></p>
+    </div>
+  </div>
+
+  <div class="tip">
+    💡 <strong>小贴士</strong>：可以右键 <code>friend_start.bat</code> → 「发送到」→ 「桌面快捷方式」，以后双击桌面图标就能打开。
+  </div>
+
+  <div class="warn">
+    ⚠️ <strong>注意</strong>：如果你在国内且没有开 VPN，部分外媒（如 NYT、BBC、The Guardian）可能无法加载真实文章，会自动显示示例文章代替。China Daily、CGTN、NPR 等源不受影响。<strong>开 VPN 即可看到全部真实新闻。</strong>
+  </div>
+</div>
+
+<!-- 日常使用 -->
+<div class="card">
+  <h2>📖 日常使用</h2>
+
+  <h3>🚀 启动</h3>
+  <p>双击 <code>friend_start.bat</code> 或桌面快捷方式 → 浏览器自动打开 → 右下角出现蓝色托盘图标。</p>
+
+  <h3>🛑 关闭</h3>
+  <p>右键右下角蓝色托盘图标 → 选择「<strong>❌ 退出</strong>」即可完全关闭。</p>
+  <p>（关掉浏览器窗口不会退出程序，它仍在后台运行）</p>
+
+  <h3>📰 浏览新闻</h3>
+  <ol>
+    <li>顶部 Tab 栏可按<strong>分类</strong>筛选：全部 / 时事 / 科技 / 科学 / 体育 / 调查报道</li>
+    <li>点击卡片打开<strong>阅读弹窗</strong>，查看文章全文</li>
+    <li>右上角点击 <strong>🌙</strong> 切换深色模式</li>
+  </ol>
+
+  <h3>🔍 查词典</h3>
+  <ol>
+    <li>在阅读弹窗中<strong>点击任意单词</strong></li>
+    <li>弹出释义卡片：音标、词性、中文释义、例句</li>
+    <li>点击 <strong>🔊</strong> 发音</li>
+    <li>点击 <strong>+ Save</strong> 保存到生词本</li>
+  </ol>
+
+  <h3>📚 生词本</h3>
+  <ol>
+    <li>顶部点击「📚 生词本」查看所有已保存单词</li>
+    <li>点击单词可重新查看释义</li>
+    <li>点击「📥 导出 CSV」可导出到 Excel</li>
+  </ol>
+
+  <h3>🔄 更新新闻</h3>
+  <p>程序启动后每 <strong>30 分钟自动刷新</strong>，你也可以点右上角 🔄 按钮手动刷新。</p>
+</div>
+
+<!-- 常见问题 -->
+<div class="card">
+  <h2>❓ 常见问题</h2>
+
+  <table>
+    <tr>
+      <th>问题</th>
+      <th>解决方法</th>
+    </tr>
+    <tr>
+      <td>提示「未检测到 Python」</td>
+      <td>去 python.org 下载安装 Python，安装时勾选 "Add Python to PATH"</td>
+    </tr>
+    <tr>
+      <td>页面一片空白</td>
+      <td>等几秒钟让后端抓取新闻，再刷新浏览器</td>
+    </tr>
+    <tr>
+      <td>大量文章显示「Demo」标签</td>
+      <td>开 VPN 后点 🔄 刷新，就能看到真实新闻了</td>
+    </tr>
+    <tr>
+      <td>查词弹窗没反应</td>
+      <td>检查网络是否正常，词典需要联网查询</td>
+    </tr>
+    <tr>
+      <td>端口被占用</td>
+      <td>重启电脑，或打开任务管理器结束所有 python.exe 进程</td>
+    </tr>
+    <tr>
+      <td>浏览器没自动打开</td>
+      <td>手动打开浏览器，输入 http://localhost:5000</td>
+    </tr>
+  </table>
+</div>
+
+<!-- 给朋友的话 -->
+<div class="card" style="text-align: center;">
+  <h2>📨 给你的话</h2>
+  <p style="font-size: 1.1rem;">
+    这个工具是我朋友自己开发的，目的是通过<strong>阅读真实外媒新闻</strong>来学英语。<br>
+    每天打开看看最新报道，遇到不会的词点一下就有翻译，<br>
+    日积月累，英语水平自然就上去了 💪
+  </p>
+  <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 12px;">
+    有任何问题随时问我 📩
+  </p>
+</div>
+
+<div class="footer">
+  NewsReader v3.4 · 27 家新闻源 · 5 大分类 · 纯本地运行 · 好友分享版
+</div>
+
+</body>
+</html>
