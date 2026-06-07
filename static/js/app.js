@@ -451,8 +451,162 @@ const SearchEngine = {
 };
 
 // ============================================================
-// Flashcard / Quiz Review Mode
+// Mobile Gestures: Pull-to-refresh, Swipe-to-dismiss, Momentum scroll
 // ============================================================
+const TouchGestures = {
+    // Pull-to-refresh
+    pullStartY: 0,
+    pullActive: false,
+    pullThreshold: 80,
+    indicator: null,
+
+    init() {
+        // Create pull-to-refresh indicator
+        this.indicator = document.createElement("div");
+        this.indicator.className = "pull-refresh-indicator";
+        this.indicator.innerHTML = '<span class="pull-refresh-spinner"></span><span class="pull-refresh-text">↓ Pull to refresh</span>';
+        document.body.appendChild(this.indicator);
+
+        // Listen on main content for pull
+        document.addEventListener("touchstart", (e) => this.onPullStart(e), { passive: true });
+        document.addEventListener("touchmove", (e) => this.onPullMove(e), { passive: false });
+        document.addEventListener("touchend", (e) => this.onPullEnd(e), { passive: true });
+
+        // Swipe to dismiss reader modal
+        this.initSwipeDismiss();
+
+        // Momentum scroll for source tabs
+        this.initMomentumScroll();
+    },
+
+    onPullStart(e) {
+        if (window.scrollY > 5) return;
+        if (els.readerModal.classList.contains("active")) return;
+        if (els.wordbookPanel.classList.contains("active")) return;
+        if (els.flashcardPanel.classList.contains("active")) return;
+        this.pullStartY = e.touches[0].clientY;
+        this.pullActive = true;
+    },
+
+    onPullMove(e) {
+        if (!this.pullActive) return;
+        const dy = e.touches[0].clientY - this.pullStartY;
+        if (dy > 10 && window.scrollY <= 0) {
+            e.preventDefault();
+            const pct = Math.min(dy / this.pullThreshold, 1);
+            this.indicator.style.transform = `translateX(-50%) translateY(${-60 + pct * 60}px)`;
+            if (dy < this.pullThreshold) {
+                this.indicator.classList.remove("refreshing");
+                this.indicator.querySelector(".pull-refresh-text").textContent = "↓ Pull to refresh";
+            } else {
+                this.indicator.querySelector(".pull-refresh-text").textContent = "↑ Release to refresh";
+            }
+        }
+    },
+
+    onPullEnd(e) {
+        if (!this.pullActive) return;
+        this.pullActive = false;
+        const dy = (e.changedTouches[0]?.clientY || this.pullStartY) - this.pullStartY;
+        if (dy >= this.pullThreshold && window.scrollY <= 0) {
+            this.indicator.classList.add("refreshing");
+            this.indicator.classList.add("visible");
+            loadArticles(true).then(() => {
+                setTimeout(() => {
+                    this.indicator.classList.remove("refreshing", "visible");
+                }, 600);
+            });
+        } else {
+            this.indicator.classList.remove("visible", "refreshing");
+        }
+    },
+
+    // Swipe right to dismiss reader modal
+    initSwipeDismiss() {
+        let swipeStartX = 0, swiping = false;
+        const modal = els.readerModal;
+
+        modal.addEventListener("touchstart", (e) => {
+            swipeStartX = e.touches[0].clientX;
+            swiping = true;
+            modal.style.transition = "none";
+        }, { passive: true });
+
+        modal.addEventListener("touchmove", (e) => {
+            if (!swiping) return;
+            const dx = e.touches[0].clientX - swipeStartX;
+            if (dx > 0 && modal.scrollTop <= 5) {
+                modal.style.transform = `translateX(${dx}px)`;
+                modal.style.opacity = Math.max(0, 1 - dx / 350);
+            }
+        }, { passive: true });
+
+        modal.addEventListener("touchend", (e) => {
+            if (!swiping) return;
+            swiping = false;
+            const dx = (e.changedTouches[0]?.clientX || swipeStartX) - swipeStartX;
+            modal.style.transition = "transform 0.3s ease, opacity 0.3s ease";
+            if (dx > 120 && modal.scrollTop <= 5) {
+                closeReader();
+                modal.style.transform = "";
+                modal.style.opacity = "";
+            } else {
+                modal.style.transform = "";
+                modal.style.opacity = "";
+            }
+        });
+    },
+
+    // Momentum/inertia scrolling for tabs
+    initMomentumScroll() {
+        [els.categoryTabs, els.sourceTabs].forEach(container => {
+            if (!container) return;
+            let isDown = false, startX = 0, scrollLeft = 0, velX = 0;
+            let lastX = 0, lastTime = 0;
+
+            container.addEventListener("touchstart", (e) => {
+                isDown = true;
+                startX = e.touches[0].pageX;
+                scrollLeft = container.scrollLeft;
+                lastX = startX;
+                lastTime = Date.now();
+                velX = 0;
+            }, { passive: true });
+
+            container.addEventListener("touchmove", (e) => {
+                if (!isDown) return;
+                const x = e.touches[0].pageX;
+                const dx = x - startX;
+                container.scrollLeft = scrollLeft - dx;
+
+                const now = Date.now();
+                const dt = now - lastTime;
+                if (dt > 0) velX = (x - lastX) / dt;
+                lastX = x;
+                lastTime = now;
+            }, { passive: true });
+
+            container.addEventListener("touchend", () => {
+                isDown = false;
+                // Apply momentum
+                const momentum = velX * 120;
+                const start = container.scrollLeft;
+                const target = start - momentum;
+                const duration = 400;
+
+                const startTime = performance.now();
+                const animate = (now) => {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+                    container.scrollLeft = start + (target - start) * ease;
+                    if (progress < 1) requestAnimationFrame(animate);
+                };
+                if (Math.abs(momentum) > 40) requestAnimationFrame(animate);
+            }, { passive: true });
+        });
+    }
+};
 const Flashcard = {
     init() {
         this.updateWordPool();
@@ -1785,6 +1939,7 @@ async function init() {
     SpeechEngine.init();
     SearchEngine.init();
     ImageLoader.init();
+    TouchGestures.init();
     updateWordBookBadge();
 
     // Load sources first, then articles

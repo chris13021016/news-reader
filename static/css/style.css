@@ -2215,3 +2215,241 @@ body.dark .flashcard-card {
     position: absolute;
     inset: 0;
 }
+
+/* ============================================================
+   VISUAL POLISH: Scrollbars, Dark Mode Fixes & Animations
+   ============================================================ */
+
+/* ----- Custom Scrollbars (Webkit) ----- */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+    transition: background 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-tertiary);
+}
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ----- Firefox Scrollbar ----- */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+}
+
+/* ----- Dark mode scrollbar ----- */
+body.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.12);
+}
+body.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.22);
+}
+body.dark * {
+    scrollbar-color: rgba(255,255,255,0.12) transparent;
+}
+
+/* ----- Dark Mode Fixes ----- */
+
+/* Offline banner dark */
+body.dark .offline-banner {
+    background: #b45309;
+    color: #fef3c7;
+}
+
+/* Card difficulty dark fix */
+body.dark .card-difficulty[data-diff="3"] {
+    color: #f59e0b;
+}
+
+/* Saved word highlight in dark mode */
+body.dark .readable-text .word-token.saved {
+    background: rgba(74, 222, 128, 0.15);
+    color: #4ade80;
+}
+
+/* Dict word in dark */
+body.dark .dict-word {
+    color: var(--text-primary);
+}
+
+/* Wordbook item hover in dark */
+body.dark .wordbook-item:hover {
+    background: rgba(96, 165, 250, 0.08);
+}
+
+/* Flashcard card border in dark */
+body.dark .flashcard-card {
+    border-color: var(--border-color);
+}
+
+/* Audio speed select dark */
+body.dark .audio-speed {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+}
+body.dark .audio-speed option {
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+/* Search highlight dark */
+body.dark mark.search-highlight,
+body.dark .search-highlight {
+    background: rgba(255, 200, 40, 0.22);
+}
+
+/* Toast dark — invert */
+body.dark .toast {
+    background: var(--text-primary);
+    color: var(--text-inverse);
+}
+
+/* Reader progress bar dark */
+body.dark .reader-progress-bar {
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+}
+
+/* Card difficulty badge dark */
+body.dark .card-difficulty[data-diff="2"] {
+    color: #d4a853;
+}
+
+/* btn-read-aloud active dark */
+body.dark .btn-read-aloud.active {
+    background: var(--accent);
+    color: var(--text-inverse);
+}
+
+/* Wordbook empty state dark */
+body.dark .wordbook-empty {
+    color: var(--text-tertiary);
+}
+
+/* Lookup history empty dark */
+body.dark .lh-empty {
+    color: var(--text-tertiary);
+}
+
+/* Flashcard answer text dark */
+body.dark .fc-def {
+    color: var(--text-secondary);
+}
+
+/* ----- Smooth Transition Polish ----- */
+
+/* Add subtle transition to all interactive surfaces */
+.article-card {
+    will-change: transform, box-shadow;
+}
+
+/* Card entrance staggered reveal */
+.article-card {
+    animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+/* Tab smooth scroll momentum */
+.category-tabs,
+.source-tabs {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Button press feedback */
+.btn-icon:active,
+.tab:active,
+.cat-tab:active {
+    transform: scale(0.95);
+    transition: transform 0.08s ease;
+}
+
+/* Card press feedback on mobile */
+@media (hover: none) and (pointer: coarse) {
+    .article-card:active {
+        transform: scale(0.975);
+        transition: transform 0.1s ease;
+    }
+}
+
+/* Reader backdrop darker in dark mode */
+body.dark .reader-backdrop {
+    background: rgba(0,0,0,0.75);
+}
+body.dark .flashcard-backdrop {
+    background: rgba(0,0,0,0.75);
+}
+body.dark .panel-backdrop {
+    background: rgba(0,0,0,0.65);
+}
+
+/* Smooth scrollbar for reader body */
+.reader-body {
+    scroll-behavior: smooth;
+}
+
+/* Transition for theme toggle icon */
+.icon-sun, .icon-moon {
+    transition: opacity 0.2s ease, transform 0.3s ease;
+}
+body.dark .icon-moon {
+    animation: moonSpin 0.4s ease;
+}
+body.light .icon-sun {
+    animation: sunSpin 0.4s ease;
+}
+@keyframes moonSpin {
+    from { transform: rotate(-30deg) scale(0.6); opacity: 0; }
+    to   { transform: rotate(0) scale(1); opacity: 1; }
+}
+@keyframes sunSpin {
+    from { transform: rotate(60deg) scale(0.6); opacity: 0; }
+    to   { transform: rotate(0) scale(1); opacity: 1; }
+}
+
+/* Pull-to-refresh indicator */
+.pull-refresh-indicator {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(-60px);
+    z-index: 5000;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0 0 16px 16px;
+    padding: 8px 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.pull-refresh-indicator.visible {
+    transform: translateX(-50%) translateY(0);
+}
+.pull-refresh-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+}
+.pull-refresh-indicator.refreshing .pull-refresh-spinner {
+    display: block;
+}
+.pull-refresh-indicator.refreshing .pull-refresh-text {
+    display: none;
+}

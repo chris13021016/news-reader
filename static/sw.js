@@ -9,6 +9,9 @@ const STATIC_ASSETS = [
     '/js/app.js',
     '/api/sources',
     '/manifest.json',
+    '/offline.html',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
 ];
 
 // Install: cache static assets
@@ -63,8 +66,35 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // HTML navigation: network-first
+    // HTML navigation: network-first, fallback to offline page
+    if (event.request.mode === 'navigate') {
+        event.respondWith(navigateFallback(event.request));
+        return;
+    }
+
+    // Other: network-first
     event.respondWith(networkFirst(event.request));
+});
+
+async function navigateFallback(request) {
+    try {
+        const response = await fetch(request);
+        if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(request, response.clone());
+        }
+        return response;
+    } catch (e) {
+        // Try to serve the cached app shell first
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        // Fallback to offline page
+        const offlinePage = await caches.match('/offline.html');
+        return offlinePage || new Response('You are offline', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain' }
+        });
+    }
 });
 
 async function cacheFirst(request) {
